@@ -1,0 +1,18 @@
+{
+  "name": "Wulff Defense (Firebase Hosting)",
+  "user": "ubuntu",
+  "install": "npm install -g firebase-tools@15.30.0",
+  "terminals": [
+    {
+      "name": "hosting",
+      "command": "firebase emulators:start --only hosting",
+      "description": "Serves the static site in public/ via the Firebase Hosting emulator on 0.0.0.0:5000."
+    }
+  ],
+  "ports": [
+    {
+      "name": "hosting",
+      "port": 5000
+    }
+  ]
+}
