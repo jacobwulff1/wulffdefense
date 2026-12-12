@@ -13,6 +13,13 @@ const DEFAULT_GCP_LOCATION = "us-central1";
 const DEFAULT_ORG_MODEL = "gemini-2.5-flash";
 const DEFAULT_TTS_MODEL = "gemini-2.5-flash-preview-tts";
 const DEFAULT_IMAGE_MODEL = "gemini-2.5-flash-image-preview";
+const DEFAULT_MAX_OUTPUT_TOKENS = 512;
+const MIN_MAX_OUTPUT_TOKENS = 64;
+const MAX_MAX_OUTPUT_TOKENS = 2048;
+const DEFAULT_TEMPERATURE = 0.2;
+const MAX_USER_MESSAGE_CHARS = 4000;
+const MAX_HISTORY_TURNS = 6;
+const MAX_HISTORY_ITEM_CHARS = 500;
 
 const WDS_SYSTEM_PROMPT = [
   "You are Sally, the executive assistant for Wulff Defense Solutions LLC (WDS, CAGE 10TD1), supporting CEO Jacob Wulff.",
@@ -65,6 +72,21 @@ function getTtsModel() {
 
 function getImageModel() {
   return getScriptProperty("IMAGE_MODEL", DEFAULT_IMAGE_MODEL);
+}
+
+function getMaxOutputTokens() {
+  const raw = getScriptProperty("MAX_OUTPUT_TOKENS");
+  if (!raw) return DEFAULT_MAX_OUTPUT_TOKENS;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return DEFAULT_MAX_OUTPUT_TOKENS;
+  return Math.min(MAX_MAX_OUTPUT_TOKENS, Math.max(MIN_MAX_OUTPUT_TOKENS, Math.floor(parsed)));
+}
+
+function truncateText(text, maxChars) {
+  if (typeof text !== "string") return "";
+  const trimmed = text.trim();
+  if (trimmed.length <= maxChars) return trimmed;
+  return trimmed.slice(0, maxChars);
 }
 
 function getSourceFolderId() {
@@ -218,6 +240,14 @@ function doGet(e) {
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 group-hover:text-emerald-300 transition-colors relative z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
             </button>
 
+            <div class="w-full flex items-center justify-between text-[11px] text-emerald-600 px-1">
+                <span>Text commands default to silent (saves TTS tokens). Mic commands auto-enable voice reply.</span>
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none border border-emerald-800/80 bg-emerald-950/30 px-3 py-1 rounded-lg hover:border-emerald-500/60 transition-colors">
+                    <input type="checkbox" id="ttsToggle" class="accent-emerald-500 cursor-pointer">
+                    <span id="ttsToggleLabel" class="uppercase tracking-wider text-emerald-400">Voice Reply (TTS): OFF</span>
+                </label>
+            </div>
+
             <div class="flex w-full gap-2">
                 <input type="text" id="input" placeholder="Enter directive..." class="flex-1 bg-emerald-950/10 border border-emerald-500/20 rounded-xl p-4 text-emerald-400 outline-none focus:border-emerald-500/60 transition-all placeholder:text-emerald-900">
                 <button id="sendBtn" class="bg-emerald-600 text-black font-bold px-8 rounded-xl hover:bg-emerald-400 transition-all tracking-wider">EXEC</button>
@@ -231,6 +261,14 @@ function doGet(e) {
             const micBtn = document.getElementById('micBtn');
             const micPulse = document.getElementById('micPulse');
             const status = document.getElementById('status');
+            const ttsToggle = document.getElementById('ttsToggle');
+            const ttsToggleLabel = document.getElementById('ttsToggleLabel');
+
+            if (ttsToggle && ttsToggleLabel) {
+                ttsToggle.onchange = () => {
+                    ttsToggleLabel.textContent = ttsToggle.checked ? 'Voice Reply (TTS): ON' : 'Voice Reply (TTS): OFF';
+                };
+            }
 
             let audio = null;
             const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -242,7 +280,7 @@ function doGet(e) {
                     micPulse.classList.remove('hidden');
                     status.innerText = "Listening...";
                 };
-                rec.onresult = (e) => { input.value = e.results[0][0].transcript; execute(); };
+                rec.onresult = (e) => { input.value = e.results[0][0].transcript; execute(true); };
                 rec.onend = () => {
                     micBtn.classList.remove('mic-on');
                     micPulse.classList.add('hidden');
@@ -294,9 +332,10 @@ function doGet(e) {
                 } catch (e) { console.error(e); }
             }
 
-            function execute() {
+            function execute(fromVoice = false) {
                 const val = input.value.trim();
                 if (!val) return;
+                const includeAudio = fromVoice === true ? true : Boolean(ttsToggle && ttsToggle.checked);
                 addMsg(val, true);
                 input.value = '';
                 input.disabled = true;
@@ -315,7 +354,7 @@ function doGet(e) {
                             status.innerText = "Error";
                             input.disabled = false;
                         })
-                        .processUICommand({ message: val });
+                        .processUICommand({ message: val, includeAudio: includeAudio });
                 } catch (e) {
                     addMsg("Connection error to backend.", false);
                     status.innerText = "Error";
@@ -323,8 +362,8 @@ function doGet(e) {
                 }
             }
 
-            sendBtn.onclick = execute;
-            input.onkeypress = (e) => { if (e.key === 'Enter') execute(); };
+            sendBtn.onclick = () => execute(false);
+            input.onkeypress = (e) => { if (e.key === 'Enter') execute(false); };
         </script>
     </body>
     </html>
@@ -533,8 +572,11 @@ function processUICommand(payload) {
     payload = payload || {};
     let userMessage = typeof payload.message === "string" ? payload.message : "";
     let transcription = "";
+    const hasAudioInput = Boolean(payload.audioBase64);
+    const includeAudio =
+      payload.includeAudio === true || (hasAudioInput && payload.includeAudio !== false);
 
-    if (payload.audioBase64) {
+    if (hasAudioInput) {
       const aiPayload = {
         contents: [
           {
@@ -555,7 +597,11 @@ function processUICommand(payload) {
       userMessage = transcription || userMessage;
     }
 
-    const result = sendCommand(userMessage, Array.isArray(payload.history) ? payload.history : []);
+    const result = sendCommand(
+      userMessage,
+      Array.isArray(payload.history) ? payload.history : [],
+      { includeAudio: includeAudio }
+    );
     return { text: result.text, audio: result.audio, transcription: transcription };
   } catch (error) {
     return {
@@ -565,9 +611,14 @@ function processUICommand(payload) {
   }
 }
 
-function sendCommand(userMessage, history) {
-  userMessage = userMessage || "System Standby.";
-  const lowerMsg = userMessage.toLowerCase();
+function sendCommand(userMessage, history, options) {
+  options = options || {};
+  const includeAudio = options.includeAudio === true;
+  const boundedMessage = truncateText(
+    typeof userMessage === "string" ? userMessage : "",
+    MAX_USER_MESSAGE_CHARS
+  ) || "System Standby.";
+  const lowerMsg = boundedMessage.toLowerCase();
   let assistantDirective = "";
   let handled = false;
 
@@ -577,7 +628,7 @@ function sendCommand(userMessage, history) {
       lowerMsg.includes("nano banana") ||
       lowerMsg.includes("visual")
     ) {
-      const cortexReport = executeVisualCortex(userMessage);
+      const cortexReport = executeVisualCortex(boundedMessage);
       assistantDirective = `Report factually that the visual asset workflow completed. Execution Report: ${cortexReport}`;
       handled = true;
     } else if (
@@ -616,18 +667,21 @@ function sendCommand(userMessage, history) {
 
   const contents = [];
   if (Array.isArray(history)) {
-    for (const item of history.slice(-6)) {
-      if (
-        item &&
-        (item.role === "user" || item.role === "model") &&
-        typeof item.content === "string" &&
-        item.content.trim().length > 0
-      ) {
-        contents.push({
-          role: item.role,
-          parts: [{ text: item.content.trim() }]
-        });
-      }
+    const validHistory = history
+      .filter(
+        item =>
+          item &&
+          (item.role === "user" || item.role === "model") &&
+          typeof item.content === "string" &&
+          item.content.trim().length > 0
+      )
+      .slice(-MAX_HISTORY_TURNS);
+
+    for (const item of validHistory) {
+      contents.push({
+        role: item.role,
+        parts: [{ text: truncateText(item.content, MAX_HISTORY_ITEM_CHARS) }]
+      });
     }
   }
 
@@ -635,7 +689,7 @@ function sendCommand(userMessage, history) {
     role: "user",
     parts: [
       {
-        text: `Directive: ${assistantDirective}\n\nLatest Message: "${userMessage}"`
+        text: `Directive: ${assistantDirective}\n\nLatest Message: "${boundedMessage}"`
       }
     ]
   });
@@ -654,44 +708,46 @@ function sendCommand(userMessage, history) {
   }
 
   let audio = null;
-  const apiKey = getScriptProperty("GEMINI_API_KEY");
-  if (apiKey) {
-    try {
-      const ttsPayload = {
-        contents: [{ parts: [{ text: generatedText }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: "Aoede" }
+  if (includeAudio && generatedText) {
+    const apiKey = getScriptProperty("GEMINI_API_KEY");
+    if (apiKey) {
+      try {
+        const ttsPayload = {
+          contents: [{ parts: [{ text: generatedText }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Aoede" }
+              }
             }
           }
+        };
+        const ttsRes = UrlFetchApp.fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${getTtsModel()}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "post",
+            contentType: "application/json",
+            payload: JSON.stringify(ttsPayload),
+            muteHttpExceptions: true
+          }
+        );
+        if (ttsRes.getResponseCode() >= 200 && ttsRes.getResponseCode() < 300) {
+          const ttsParsed = JSON.parse(ttsRes.getContentText());
+          if (
+            ttsParsed.candidates &&
+            ttsParsed.candidates[0] &&
+            ttsParsed.candidates[0].content &&
+            ttsParsed.candidates[0].content.parts &&
+            ttsParsed.candidates[0].content.parts[0] &&
+            ttsParsed.candidates[0].content.parts[0].inlineData
+          ) {
+            audio = ttsParsed.candidates[0].content.parts[0].inlineData.data;
+          }
         }
-      };
-      const ttsRes = UrlFetchApp.fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${getTtsModel()}:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "post",
-          contentType: "application/json",
-          payload: JSON.stringify(ttsPayload),
-          muteHttpExceptions: true
-        }
-      );
-      if (ttsRes.getResponseCode() >= 200 && ttsRes.getResponseCode() < 300) {
-        const ttsParsed = JSON.parse(ttsRes.getContentText());
-        if (
-          ttsParsed.candidates &&
-          ttsParsed.candidates[0] &&
-          ttsParsed.candidates[0].content &&
-          ttsParsed.candidates[0].content.parts &&
-          ttsParsed.candidates[0].content.parts[0] &&
-          ttsParsed.candidates[0].content.parts[0].inlineData
-        ) {
-          audio = ttsParsed.candidates[0].content.parts[0].inlineData.data;
-        }
+      } catch (audioErr) {
+        console.warn("TTS generation failed: " + audioErr.message);
       }
-    } catch (audioErr) {
-      console.warn("TTS generation failed: " + audioErr.message);
     }
   }
 
@@ -708,9 +764,39 @@ function callVertexAI(payload, model) {
   const projectId = getGcpProjectId();
   const location = getGcpLocation();
   const resolvedModel = model || getOrgModel();
+  const configuredMaxTokens = getMaxOutputTokens();
 
-  payload.contents.forEach(c => {
-    if (!c.role) c.role = "user";
+  const normalizedContents = payload.contents.map(c =>
+    c && c.role ? c : Object.assign({ role: "user" }, c)
+  );
+
+  const existingConfig =
+    payload.generationConfig && typeof payload.generationConfig === "object"
+      ? payload.generationConfig
+      : {};
+
+  const resolvedMaxTokens =
+    typeof existingConfig.maxOutputTokens === "number" && Number.isFinite(existingConfig.maxOutputTokens)
+      ? Math.min(
+          MAX_MAX_OUTPUT_TOKENS,
+          Math.max(MIN_MAX_OUTPUT_TOKENS, Math.floor(existingConfig.maxOutputTokens))
+        )
+      : configuredMaxTokens;
+
+  const mergedGenerationConfig = Object.assign(
+    {
+      temperature: DEFAULT_TEMPERATURE,
+      maxOutputTokens: configuredMaxTokens
+    },
+    existingConfig,
+    {
+      maxOutputTokens: resolvedMaxTokens
+    }
+  );
+
+  const requestPayload = Object.assign({}, payload, {
+    contents: normalizedContents,
+    generationConfig: mergedGenerationConfig
   });
 
   const vertexUrl = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${resolvedModel}:generateContent`;
@@ -720,7 +806,7 @@ function callVertexAI(payload, model) {
       "Authorization": "Bearer " + ScriptApp.getOAuthToken(),
       "Content-Type": "application/json"
     },
-    payload: JSON.stringify(payload),
+    payload: JSON.stringify(requestPayload),
     muteHttpExceptions: true
   };
 

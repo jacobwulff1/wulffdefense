@@ -116,7 +116,14 @@
         <div class="w-full max-w-4xl flex-1 min-h-0 glass-panel rounded-xl flex flex-col overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.9)]">
             <div class="px-4 py-2 bg-gray-900 border-b border-gray-800 flex flex-wrap gap-2 justify-between items-center">
                 <span id="gatewayStatusBadge" class="text-[10px] mono-text text-amber-400 tracking-wider">GATEWAY: NOT CONFIGURED</span>
-                <span id="liquidShellBadge" class="text-[10px] mono-text text-gray-400 tracking-widest">LIQUID SHELL: STANDBY (OPTIONAL)</span>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label id="voiceReplyToggleContainer" class="inline-flex items-center space-x-2 cursor-pointer select-none px-2.5 py-1 rounded bg-gray-950 border border-gray-700 hover:border-blue-500/70 transition-colors" title="Off by default for typed text to conserve Gemini TTS tokens; automatically enabled for microphone commands">
+                        <input type="checkbox" id="toggleVoiceReply" class="accent-blue-500 cursor-pointer">
+                        <i id="voiceReplyIcon" class="fas fa-volume-mute text-gray-400 text-[10px]"></i>
+                        <span id="voiceReplyLabel" class="text-[10px] mono-text uppercase tracking-wider text-gray-400">Voice Reply (TTS): OFF</span>
+                    </label>
+                    <span id="liquidShellBadge" class="text-[10px] mono-text text-gray-400 tracking-widest">LIQUID SHELL: STANDBY (OPTIONAL)</span>
+                </div>
             </div>
 
             <div id="configBanner" class="px-4 py-3 bg-amber-950/50 border-b border-amber-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -292,6 +299,9 @@
         const gatewayStatusBadge = document.getElementById('gatewayStatusBadge');
         const liquidShellBadge = document.getElementById('liquidShellBadge');
         const configBanner = document.getElementById('configBanner');
+        const toggleVoiceReply = document.getElementById('toggleVoiceReply');
+        const voiceReplyIcon = document.getElementById('voiceReplyIcon');
+        const voiceReplyLabel = document.getElementById('voiceReplyLabel');
 
         const settingsModal = document.getElementById('settingsModal');
         const settingsForm = document.getElementById('settingsForm');
@@ -660,6 +670,26 @@
         });
 
         // Initialize UI & optional Liquid Shell on page load
+        function updateVoiceReplyToggleUI() {
+            const enabled = Boolean(toggleVoiceReply && toggleVoiceReply.checked);
+            if (voiceReplyLabel) {
+                voiceReplyLabel.textContent = enabled ? 'Voice Reply (TTS): ON' : 'Voice Reply (TTS): OFF';
+                voiceReplyLabel.className = enabled
+                    ? 'text-[10px] mono-text uppercase tracking-wider text-emerald-400 font-bold'
+                    : 'text-[10px] mono-text uppercase tracking-wider text-gray-400';
+            }
+            if (voiceReplyIcon) {
+                voiceReplyIcon.className = enabled
+                    ? 'fas fa-volume-up text-emerald-400 text-[10px]'
+                    : 'fas fa-volume-mute text-gray-400 text-[10px]';
+            }
+        }
+
+        if (toggleVoiceReply) {
+            toggleVoiceReply.addEventListener('change', updateVoiceReplyToggleUI);
+        }
+
+        updateVoiceReplyToggleUI();
         refreshConfigurationUI();
         initLiquidShell();
 
@@ -815,13 +845,17 @@
             setProcessingState(true);
             const typingId = showTypingIndicator();
 
+            const isVoiceInput = Boolean(audioBase64);
+            const includeAudio = isVoiceInput ? true : Boolean(toggleVoiceReply && toggleVoiceReply.checked);
+
             const payload = {
                 authSecret: runtimeConfig.authSecret,
-                message: audioBase64 ? 'Process attached audio payload.' : originalMessage,
-                history: conversationHistory
+                message: isVoiceInput ? 'Process attached audio payload.' : originalMessage,
+                history: conversationHistory,
+                includeAudio: includeAudio
             };
 
-            if (audioBase64) {
+            if (isVoiceInput) {
                 payload.audioBase64 = audioBase64;
                 payload.mimeType = mimeType;
             }
@@ -845,12 +879,12 @@
 
                 if (data.error) throw new Error(data.error);
 
-                if (audioBase64 && data.transcription) {
+                if (isVoiceInput && data.transcription) {
                     conversationHistory.push({ role: 'user', content: data.transcription });
                     if (conversationHistory.length > 6) conversationHistory.shift();
                 }
 
-                handleAssistantResponse(data, typingId);
+                handleAssistantResponse(data, typingId, includeAudio);
             } catch (error) {
                 removeElement(typingId);
                 setProcessingState(false);
@@ -858,7 +892,7 @@
             }
         }
 
-        function handleAssistantResponse(response, typingId) {
+        function handleAssistantResponse(response, typingId, requestedAudio = false) {
             removeElement(typingId);
             setProcessingState(false);
 
@@ -873,7 +907,7 @@
             if (response && response.audio) {
                 appendMessage('sally', '<div class="flex items-center space-x-3 text-red-400 font-mono text-xs tracking-widest uppercase"><i class="fas fa-wave-square animate-pulse"></i><span>Playing Audio Response...</span></div>', true);
                 playBase64PCM(response.audio);
-            } else if (responseText && 'speechSynthesis' in window) {
+            } else if (requestedAudio && responseText && 'speechSynthesis' in window) {
                 playNativeVoice(responseText);
             }
         }

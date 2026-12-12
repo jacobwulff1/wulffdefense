@@ -14,6 +14,10 @@ Hardened Google Apps Script (`Code.gs`) backend and static web frontend (`public
   - Removed prompt-override instructions and disabled safety threshold overrides so Vertex AI runs with standard safety defaults.
   - Enforced Wulff Defense Solutions LLC (`10TD1`) standing rules in the system prompt: never fabricate data, never claim DDTC/ITAR/HUBZone/AS9100 certification/C3PAO status, never mix WDS with Padron Metal Finishing, keep email strictly draft-only, and prohibit autonomous spending or contract signing.
 - **Guarded GitHub self-sync (`Code.gs`)**: `syncSelfToGitHub` and `pushToGitHub` are disabled by default and only execute when `ALLOW_GITHUB_SELF_SYNC` is explicitly set to `'true'` in Script Properties.
+- **Usage & token optimizations (`Code.gs`, `public/index.html`)**:
+  - **Opt-in Gemini TTS**: `sendCommand()` only invokes `TTS_MODEL` when `includeAudio === true` (or when microphone `audioBase64` input is provided and `includeAudio !== false`), eliminating unnecessary TTS API calls on typed text commands. Both `public/index.html` and the Apps Script `doGet()` UI include a **Voice Reply (TTS)** toggle that defaults to **OFF** for typed commands and auto-enables for microphone commands.
+  - **Bounded Vertex AI output & input tokens**: `callVertexAI()` caps `generationConfig.maxOutputTokens` at `512` by default (configurable via `MAX_OUTPUT_TOKENS`, clamped to `[64, 2048]`) with `temperature: 0.2` while preserving caller-specified `generationConfig` fields. `sendCommand()` bounds `userMessage` to 4,000 characters and keeps at most the last 6 history turns truncated to 500 characters each.
+  - **Lowest-cost model option**: Set `ORG_MODEL` to `gemini-2.5-flash-lite` in Script Properties for the lowest per-token Vertex AI cost (defaults to `gemini-2.5-flash`).
 - **Repository hygiene**: Removed committed `.DS_Store` and stray `undefined` files, and added `.DS_Store` rules to `.gitignore`.
 
 ## Required Configuration
@@ -27,7 +31,8 @@ Configure the following keys in **Apps Script Project Settings > Script Properti
 | `AEGIS_API_SECRET` | Yes (for `doPost`) | None | Shared secret required to authenticate POST requests |
 | `GCP_PROJECT_ID` | Yes (for Vertex AI / Firestore) | None | Google Cloud project ID |
 | `GCP_LOCATION` | No | `us-central1` | Vertex AI region |
-| `ORG_MODEL` | No | `gemini-2.5-flash` | Vertex AI Gemini model ID |
+| `ORG_MODEL` | No | `gemini-2.5-flash` | Vertex AI Gemini model ID (set `gemini-2.5-flash-lite` for lowest-cost operation) |
+| `MAX_OUTPUT_TOKENS` | No | `512` | Vertex AI max output tokens per call (clamped to `[64, 2048]`) |
 | `SOURCE_FOLDER_ID` | Yes (when folder workflows run) | None | Google Drive folder ID |
 | `GEMINI_API_KEY` | Optional (TTS / image generation) | None | Gemini API key for audio/image endpoints |
 | `TTS_MODEL` | No | `gemini-2.5-flash-preview-tts` | Gemini TTS model ID |
