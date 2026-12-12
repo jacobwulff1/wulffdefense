@@ -5,24 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Command">
-    <title>Wulff Defense: Missile Command</title>
+    <meta name="apple-mobile-web-app-title" content="WDS Command">
+    <title>Wulff Defense Solutions — Command Interface</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style id="liquid-ui-styles"></style>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Space+Mono&display=swap');
 
-        body { 
-            font-family: 'Rajdhani', sans-serif; 
-            background-color: #030303; 
-            color: #e0e0e0; 
-            overflow: hidden; 
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #030303;
+            color: #e0e0e0;
+            overflow: hidden;
             touch-action: manipulation;
         }
         .mono-text { font-family: 'Space Mono', monospace; }
 
-        /* Tactical Grid Background */
         .bg-grid {
             position: absolute;
             inset: 0;
@@ -34,13 +33,13 @@
                 linear-gradient(to bottom, rgba(59, 130, 246, 0.05) 1px, transparent 1px);
         }
 
-        /* Tactical Orb Animations */
-        .orb-container { position: relative; width: 160px; height: 160px; display: flex; justify-content: center; align-items: center; }
-        .orb { width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3b82f6, #1e3a8a, #000000); box-shadow: 0 0 20px #1e3a8a, inset 0 0 20px rgba(255, 255, 255, 0.3); transition: all 0.3s ease; position: relative; z-index: 10; }
+        .orb-container { position: relative; width: 140px; height: 140px; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
+        .orb { width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3b82f6, #1e3a8a, #000000); box-shadow: 0 0 20px #1e3a8a, inset 0 0 20px rgba(255, 255, 255, 0.3); transition: all 0.3s ease; position: relative; z-index: 10; }
+        .orb.unconfigured { background: radial-gradient(circle at 30% 30%, #f59e0b, #78350f, #000000); box-shadow: 0 0 20px rgba(245, 158, 11, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.25); }
         .orb.listening { background: radial-gradient(circle at 30% 30%, #ef4444, #991b1b, #000000); box-shadow: 0 0 40px #ef4444, inset 0 0 30px rgba(255, 255, 255, 0.6); transform: scale(1.05); animation: pulse-listen 1.5s infinite alternate; }
         .orb.processing { background: radial-gradient(circle at 30% 30%, #60a5fa, #2563eb, #000000); box-shadow: 0 0 40px #3b82f6, inset 0 0 30px rgba(255, 255, 255, 0.6); transform: scale(1.05); animation: pulse-processing 0.5s infinite alternate; }
         .orb.speaking { background: radial-gradient(circle at 30% 30%, #fca5a5, #ef4444, #000000); box-shadow: 0 0 50px #ef4444, inset 0 0 40px rgba(255, 255, 255, 0.8); animation: pulse-speak 0.15s infinite alternate; }
-        
+
         .ring { position: absolute; border-radius: 50%; border: 1px dashed rgba(59, 130, 246, 0.4); width: 120%; height: 120%; animation: rotate-ring 15s linear infinite; }
         .ring:nth-child(2) { width: 145%; height: 145%; border: 1px solid rgba(239, 68, 68, 0.2); animation: rotate-ring 25s linear infinite reverse; }
 
@@ -49,32 +48,31 @@
         @keyframes pulse-speak { 0% { transform: scale(1.05); } 100% { transform: scale(1.15); box-shadow: 0 0 60px #ef4444; } }
         @keyframes rotate-ring { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.02); } 100% { transform: rotate(360deg) scale(1); } }
 
-        /* UI Elements */
-        .chat-container { height: calc(100vh - 380px); scrollbar-width: thin; scrollbar-color: #374151 #000; }
+        .chat-container { scrollbar-width: thin; scrollbar-color: #374151 #000; }
         .chat-container::-webkit-scrollbar { width: 6px; }
         .chat-container::-webkit-scrollbar-track { background: #000; }
         .chat-container::-webkit-scrollbar-thumb { background-color: #374151; border-radius: 10px; }
-        
+
         .message { opacity: 0; transform: translateY(10px); animation: slideUp 0.3s forwards; }
         @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
-        
-        .glass-panel { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(75, 85, 99, 0.4); box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+
+        .glass-panel { background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(75, 85, 99, 0.4); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); }
         .btn-glow { position: relative; overflow: hidden; transition: all 0.3s; border: 1px solid transparent; }
         .btn-glow:hover:not(:disabled) { box-shadow: 0 0 15px currentColor; transform: translateY(-1px); border-color: currentColor; }
         .btn-glow:disabled { opacity: 0.5; cursor: not-allowed; }
-        
+
         .typing-dot { animation: typing 1.4s infinite ease-in-out both; }
         .typing-dot:nth-child(1) { animation-delay: -0.32s; }
         .typing-dot:nth-child(2) { animation-delay: -0.16s; }
         @keyframes typing { 0%, 80%, 100% { transform: scale(0); opacity: 0.3; } 40% { transform: scale(1); opacity: 1; } }
-        
+
         .mic-active { color: #ef4444 !important; border-color: #ef4444 !important; animation: pulse-mic 1.5s infinite; background-color: rgba(239, 68, 68, 0.1) !important; }
         @keyframes pulse-mic { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
 
         .scanlines {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1));
-            background-size: 100% 4px; pointer-events: none; z-index: 50; opacity: 0.3;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.1));
+            background-size: 100% 4px; pointer-events: none; z-index: 40; opacity: 0.25;
         }
     </style>
 </head>
@@ -82,68 +80,88 @@
     <div class="bg-grid"></div>
     <div class="scanlines"></div>
 
-    <header class="p-4 glass-panel flex justify-between items-center border-b-2 border-red-600/50 z-20">
+    <header class="p-4 glass-panel flex flex-wrap gap-3 justify-between items-center border-b-2 border-red-600/50 z-20">
         <div class="flex items-center space-x-4">
             <div class="w-10 h-10 rounded bg-gray-900 border border-gray-700 flex items-center justify-center">
-                <i class="fas fa-crosshairs text-red-500 text-xl"></i>
+                <i class="fas fa-shield-alt text-red-500 text-xl"></i>
             </div>
             <div>
-                <h1 class="text-2xl font-bold tracking-widest text-white uppercase">Wulff Defense</h1>
+                <h1 class="text-xl md:text-2xl font-bold tracking-widest text-white uppercase">Wulff Defense Solutions</h1>
                 <p class="text-xs text-blue-400 mono-text uppercase tracking-widest flex items-center">
-                    <i class="fas fa-satellite-dish mr-2 text-[10px]"></i> Tactical Missile Command
+                    <i class="fas fa-satellite-dish mr-2 text-[10px]"></i> WDS Command Interface :: CAGE 10TD1
                 </p>
             </div>
         </div>
-        <div class="flex items-center space-x-4 bg-gray-900 px-4 py-2 rounded border border-gray-700">
-            <div id="statusIndicator" class="flex items-center space-x-2">
-                <div class="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_#3b82f6] animate-pulse"></div>
-                <span class="text-xs text-gray-300 mono-text uppercase tracking-wider" id="statusText">System Secure</span>
+        <div class="flex items-center space-x-3">
+            <div class="flex items-center space-x-2 bg-gray-900 px-3 py-2 rounded border border-gray-700">
+                <div id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] animate-pulse"></div>
+                <span class="text-xs text-amber-300 mono-text uppercase tracking-wider" id="statusText">Unconfigured</span>
             </div>
+            <button id="btnSettings" type="button" class="px-3 py-2 bg-gray-900 hover:bg-gray-800 text-gray-200 border border-gray-700 hover:border-blue-500 rounded text-xs mono-text uppercase tracking-wider flex items-center space-x-2 transition-colors" title="Configure session gateway and optional Firebase settings">
+                <i class="fas fa-sliders-h text-blue-400"></i>
+                <span>Settings</span>
+            </button>
         </div>
     </header>
 
-    <main class="flex-1 flex flex-col items-center justify-center p-6 relative z-10" id="mainContainer">
-        <div class="orb-container mb-6 cursor-pointer" id="orbContainer" title="Click to interrupt audio">
+    <main class="flex-1 min-h-0 flex flex-col items-center p-4 md:p-6 relative z-10" id="mainContainer">
+        <div class="orb-container mb-4 cursor-pointer" id="orbContainer" title="Click to interrupt audio">
             <div class="ring"></div>
             <div class="ring"></div>
-            <div id="sallyOrb" class="orb"></div>
+            <div id="sallyOrb" class="orb unconfigured"></div>
         </div>
 
-        <!-- DYNAMIC HTML WORKSPACE: This is where Phase 2 HTML elements will spawn -->
         <div id="liquid-html-workspace" class="w-full max-w-4xl z-20 relative empty:hidden mb-4 transition-all duration-500"></div>
 
-        <div class="w-full max-w-4xl flex-1 glass-panel rounded-xl flex flex-col overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.9)]">
-            <div class="px-4 py-2 bg-gray-900 border-b border-gray-800 flex justify-between items-center">
-                <span class="text-[10px] mono-text text-gray-500">ENCRYPTED PROXY LINK :: AES-256</span>
-                <span class="text-[10px] mono-text text-green-500 font-bold tracking-widest">FIREBASE HOSTING: ACTIVE</span>
+        <div class="w-full max-w-4xl flex-1 min-h-0 glass-panel rounded-xl flex flex-col overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.9)]">
+            <div class="px-4 py-2 bg-gray-900 border-b border-gray-800 flex flex-wrap gap-2 justify-between items-center">
+                <span id="gatewayStatusBadge" class="text-[10px] mono-text text-amber-400 tracking-wider">GATEWAY: NOT CONFIGURED</span>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label id="voiceReplyToggleContainer" class="inline-flex items-center space-x-2 cursor-pointer select-none px-2.5 py-1 rounded bg-gray-950 border border-gray-700 hover:border-blue-500/70 transition-colors" title="Off by default for typed text to conserve Gemini TTS tokens; automatically enabled for microphone commands">
+                        <input type="checkbox" id="toggleVoiceReply" class="accent-blue-500 cursor-pointer">
+                        <i id="voiceReplyIcon" class="fas fa-volume-mute text-gray-400 text-[10px]"></i>
+                        <span id="voiceReplyLabel" class="text-[10px] mono-text uppercase tracking-wider text-gray-400">Voice Reply (TTS): OFF</span>
+                    </label>
+                    <span id="liquidShellBadge" class="text-[10px] mono-text text-gray-400 tracking-widest">LIQUID SHELL: STANDBY (OPTIONAL)</span>
+                </div>
             </div>
 
-            <div id="chatLog" class="flex-1 p-6 chat-container overflow-y-auto flex flex-col space-y-6">
+            <div id="configBanner" class="px-4 py-3 bg-amber-950/50 border-b border-amber-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start space-x-2 text-xs text-amber-200 flex-1">
+                    <i class="fas fa-key text-amber-400 mt-0.5 flex-shrink-0"></i>
+                    <span>No gateway endpoint or credentials are embedded in this public client. Configure your Apps Script Web App URL and <code>AEGIS_API_SECRET</code> for this browser session.</span>
+                </div>
+                <button id="btnOpenSettingsBanner" type="button" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-black font-bold rounded text-xs uppercase tracking-wider transition-colors flex-shrink-0 self-start sm:self-auto">
+                    Configure Session
+                </button>
+            </div>
+
+            <div id="chatLog" class="flex-1 min-h-0 p-5 chat-container overflow-y-auto flex flex-col space-y-5">
                 <div class="message self-start max-w-[85%] flex items-start space-x-3">
                     <div class="w-10 h-10 rounded bg-red-900/40 flex items-center justify-center border border-red-500/50 flex-shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
-                        <i class="fas fa-shield-halved text-red-500 text-sm"></i>
+                        <i class="fas fa-shield-alt text-red-500 text-sm"></i>
                     </div>
                     <div class="bg-gray-800/80 rounded-r-lg rounded-bl-lg p-5 border border-gray-700 shadow-lg relative overflow-hidden">
                         <div class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div>
                         <p class="text-gray-200 text-sm leading-relaxed font-medium">
-                            Good day, Mr. Wulff. The monolithic native Firebase deployment is fully operational. The Liquid Shell is actively monitoring for live UI updates. <br><br>
-                            I am actively monitoring your directives.
+                            Welcome, Mr. Wulff. For public repository security, live gateway URLs, shared secrets, and Firebase configuration are never committed to source control.<br><br>
+                            Open <strong>Settings</strong> to enter your deployed Apps Script Web App URL and <code>AEGIS_API_SECRET</code> for this session. Values remain strictly in <code>sessionStorage</code> for this tab.
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div class="p-5 bg-gray-950 border-t border-gray-800 flex items-center space-x-4">
-                <button id="btnMic" class="w-14 h-14 flex items-center justify-center bg-gray-900 border border-gray-700 hover:bg-gray-800 text-red-500 rounded-full btn-glow transition-all focus:outline-none flex-shrink-0 shadow-lg" title="Voice Command">
+            <div class="p-4 md:p-5 bg-gray-950 border-t border-gray-800 flex items-center space-x-3 md:space-x-4">
+                <button id="btnMic" type="button" class="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center bg-gray-900 border border-gray-700 hover:bg-gray-800 text-red-500 rounded-full btn-glow transition-all focus:outline-none flex-shrink-0 shadow-lg" title="Voice Command">
                     <i class="fas fa-microphone text-lg"></i>
                 </button>
                 <div class="flex-1 relative">
                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <i class="fas fa-terminal text-blue-500/50 text-xs"></i>
                     </div>
-                    <input type="text" id="userInput" placeholder="Awaiting directives, Sir..." class="w-full bg-gray-900 border border-gray-700 text-white pl-10 pr-4 py-4 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-mono text-sm placeholder-gray-600 shadow-inner">
+                    <input type="text" id="userInput" placeholder="Configure gateway in Settings, then enter directive..." class="w-full bg-gray-900 border border-gray-700 text-white pl-10 pr-4 py-3.5 md:py-4 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-mono text-sm placeholder-gray-500 shadow-inner">
                 </div>
-                <button id="btnSend" class="px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold uppercase tracking-wider btn-glow flex items-center space-x-3 transition-colors shadow-lg">
+                <button id="btnSend" type="button" class="px-5 md:px-8 py-3.5 md:py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold uppercase tracking-wider btn-glow flex items-center space-x-2 md:space-x-3 transition-colors shadow-lg">
                     <span>Execute</span>
                     <i class="fas fa-satellite-dish"></i>
                 </button>
@@ -151,95 +169,125 @@
         </div>
     </main>
 
+    <!-- Runtime Configuration Modal (sessionStorage only) -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="glass-panel w-full max-w-2xl max-h-[90vh] rounded-xl border border-gray-700 flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-gray-900 border-b border-gray-800 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-sliders-h text-blue-400"></i>
+                    <h2 id="settingsModalTitle" class="text-lg font-bold tracking-wider uppercase text-white">Runtime Session Configuration</h2>
+                </div>
+                <button id="btnCloseSettingsX" type="button" class="text-gray-400 hover:text-white p-1" aria-label="Close settings">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <form id="settingsForm" class="p-5 overflow-y-auto space-y-5">
+                <div class="p-4 rounded-lg bg-blue-950/30 border border-blue-800/50 text-xs text-blue-200 space-y-1.5 leading-relaxed">
+                    <p class="font-bold uppercase tracking-wider text-blue-300">Setup Instructions</p>
+                    <p>1. Deploy <code>Code.gs</code> as a Google Apps Script Web App and configure <code>AEGIS_API_SECRET</code> and <code>GCP_PROJECT_ID</code> in Apps Script <strong>Project Settings &gt; Script Properties</strong>.</p>
+                    <p>2. Enter your Web App <code>/exec</code> URL and matching <code>AEGIS_API_SECRET</code> below. Configuration is stored only in browser <code>sessionStorage</code> and cleared automatically when this tab closes.</p>
+                    <p>3. Optional: provide Firebase Web App settings to subscribe to Firestore Liquid Shell updates.</p>
+                </div>
+
+                <div id="settingsFeedback" class="hidden p-3 rounded text-xs mono-text border"></div>
+
+                <div class="space-y-3">
+                    <h3 class="text-xs mono-text uppercase tracking-widest text-gray-400 border-b border-gray-800 pb-1">Required Gateway Settings</h3>
+                    <div>
+                        <label for="cfgWebAppUrl" class="block text-xs uppercase tracking-wider text-gray-300 mb-1">Apps Script Web App URL</label>
+                        <input id="cfgWebAppUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/<deployment-id>/exec" class="w-full bg-gray-950 border border-gray-700 rounded px-3 py-2 text-sm mono-text text-white focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="cfgAuthSecret" class="block text-xs uppercase tracking-wider text-gray-300 mb-1">Gateway Shared Secret (AEGIS_API_SECRET)</label>
+                        <input id="cfgAuthSecret" type="password" autocomplete="off" placeholder="Enter shared secret matching AEGIS_API_SECRET" class="w-full bg-gray-950 border border-gray-700 rounded px-3 py-2 text-sm mono-text text-white focus:border-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <details class="rounded-lg border border-gray-800 bg-gray-950/60 p-4">
+                    <summary class="cursor-pointer text-xs mono-text uppercase tracking-widest text-gray-300 select-none">
+                        Optional: Firebase Liquid Shell Configuration
+                    </summary>
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label for="cfgFirebaseApiKey" class="block text-xs text-gray-400 mb-1">Firebase API Key</label>
+                            <input id="cfgFirebaseApiKey" type="password" autocomplete="off" placeholder="Optional Firebase Web API Key" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="cfgFirebaseProjectId" class="block text-xs text-gray-400 mb-1">Firebase Project ID</label>
+                            <input id="cfgFirebaseProjectId" type="text" autocomplete="off" placeholder="Optional GCP / Firebase Project ID" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="cfgFirebaseAuthDomain" class="block text-xs text-gray-400 mb-1">Firebase Auth Domain</label>
+                            <input id="cfgFirebaseAuthDomain" type="text" autocomplete="off" placeholder="<project-id>.firebaseapp.com" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="cfgFirebaseStorageBucket" class="block text-xs text-gray-400 mb-1">Firebase Storage Bucket</label>
+                            <input id="cfgFirebaseStorageBucket" type="text" autocomplete="off" placeholder="<project-id>.firebasestorage.app" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="cfgFirebaseMessagingSenderId" class="block text-xs text-gray-400 mb-1">Messaging Sender ID</label>
+                            <input id="cfgFirebaseMessagingSenderId" type="text" autocomplete="off" placeholder="Optional sender ID" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="cfgFirebaseAppId" class="block text-xs text-gray-400 mb-1">Firebase App ID</label>
+                            <input id="cfgFirebaseAppId" type="text" autocomplete="off" placeholder="Optional Firebase Web App ID" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="cfgFirebaseMeasurementId" class="block text-xs text-gray-400 mb-1">Measurement ID</label>
+                            <input id="cfgFirebaseMeasurementId" type="text" autocomplete="off" placeholder="Optional measurement ID" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="cfgLiquidShellAppId" class="block text-xs text-gray-400 mb-1">Liquid Shell Namespace</label>
+                            <input id="cfgLiquidShellAppId" type="text" autocomplete="off" placeholder="wulff-defense" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-xs mono-text text-white focus:border-blue-500 outline-none">
+                        </div>
+                    </div>
+                </details>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-800">
+                    <button id="btnClearSettings" type="button" class="px-4 py-2 bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/70 rounded text-xs mono-text uppercase tracking-wider transition-colors">
+                        Clear Session Config
+                    </button>
+                    <div class="flex items-center space-x-2">
+                        <button id="btnCloseSettings" type="button" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded text-xs mono-text uppercase tracking-wider transition-colors">
+                            Close
+                        </button>
+                        <button id="btnSaveSettings" type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded text-xs mono-text uppercase tracking-wider transition-colors">
+                            Save to Session
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <audio id="audioPlayer" playsinline style="display: none;"></audio>
 
     <script type="module">
         // ==========================================
-        // LIQUID SHELL PROTOCOL PHASE 2 (FIREBASE WEBSOCKETS)
+        // RUNTIME SESSION CONFIGURATION (NO HARDCODED SECRETS)
         // ==========================================
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
-        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        const CONFIG_STORAGE_KEY = 'wds_runtime_config';
+        const DEFAULT_CONFIG = Object.freeze({
+            webAppUrl: '',
+            authSecret: '',
+            firebaseApiKey: '',
+            firebaseAuthDomain: '',
+            firebaseProjectId: '',
+            firebaseStorageBucket: '',
+            firebaseMessagingSenderId: '',
+            firebaseAppId: '',
+            firebaseMeasurementId: '',
+            liquidShellAppId: ''
+        });
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCriCskbLYvm-i2mRRRQLEXfuXN5Js8lVE",
-            authDomain: "gen-lang-client-0188258090.firebaseapp.com",
-            projectId: "gen-lang-client-0188258090",
-            storageBucket: "gen-lang-client-0188258090.firebasestorage.app",
-            messagingSenderId: "861314504676",
-            appId: "1:861314504676:web:5292693415b57cb53a59f1",
-            measurementId: "G-L8DRVTHJFB"
-        };
+        let runtimeConfig = loadRuntimeConfig();
+        let activeFirebaseApp = null;
+        let unsubscribeLiquidShell = null;
+        let lastExecutedHtml = '';
+        let lastExecutedJs = '';
 
-        const app = initializeApp(firebaseConfig);
-        const analytics = getAnalytics(app);
-        const db = getFirestore(app);
-
-        const appId = 'wulff-defense';
-        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzBZATH9eZwSX-WmNePWG7WtBUsuRsugGrfcYaWh5cqAGg6M0mGN6SoHJQ6YtEtlRcO/exec"; 
-
-        let lastExecutedHtml = "";
-        let lastExecutedJs = "";
-
-        function initLiquidShell() {
-            const shellDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ui', 'shell');
-            
-            onSnapshot(shellDocRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    
-                    // 1. CSS INJECTION (Phase 1)
-                    if (data.css) {
-                        let dynamicStyle = document.getElementById('liquid-ui-styles');
-                        if (!dynamicStyle) {
-                            dynamicStyle = document.createElement('style');
-                            dynamicStyle.id = 'liquid-ui-styles';
-                            document.head.appendChild(dynamicStyle);
-                        }
-                        dynamicStyle.innerHTML = data.css;
-                    }
-
-                    // 2. HTML INJECTION (Phase 2 Upgrade)
-                    if (data.html && data.html !== lastExecutedHtml) {
-                        const workspace = document.getElementById('liquid-html-workspace');
-                        if (workspace) {
-                            workspace.innerHTML = data.html;
-                            lastExecutedHtml = data.html;
-                            appendMessage('system', '[LIQUID SHELL: DOM mutated with raw HTML payload.]');
-                        }
-                    }
-
-                    // 3. JAVASCRIPT INJECTION (Phase 2 Upgrade)
-                    if (data.js && data.js !== lastExecutedJs) {
-                        try {
-                            // Purge the old script so memory doesn't leak
-                            const oldScript = document.getElementById('liquid-js-payload');
-                            if (oldScript) oldScript.remove();
-
-                            // Inject and execute the new script in global scope
-                            const scriptEl = document.createElement('script');
-                            scriptEl.id = 'liquid-js-payload';
-                            scriptEl.textContent = data.js;
-                            document.body.appendChild(scriptEl);
-                            
-                            lastExecutedJs = data.js;
-                            appendMessage('system', '[LIQUID SHELL: Remote JavaScript execution successful.]');
-                        } catch (e) {
-                            console.error("Liquid Shell JS Error:", e);
-                            appendMessage('system', `[LIQUID SHELL ERROR: JS payload execution failed: ${e.message}]`);
-                        }
-                    }
-                }
-            }, (error) => {
-                console.error("Liquid Shell listener failed.", error);
-            });
-        }
-
-        initLiquidShell();
-
-        // ==========================================
-        // COMMAND LINK LOGIC
-        // ==========================================
+        // DOM references
         const chatLog = document.getElementById('chatLog');
         const userInput = document.getElementById('userInput');
         const btnSend = document.getElementById('btnSend');
@@ -247,7 +295,36 @@
         const audioPlayer = document.getElementById('audioPlayer');
         const btnMic = document.getElementById('btnMic');
         const statusText = document.getElementById('statusText');
-        
+        const statusDot = document.getElementById('statusDot');
+        const gatewayStatusBadge = document.getElementById('gatewayStatusBadge');
+        const liquidShellBadge = document.getElementById('liquidShellBadge');
+        const configBanner = document.getElementById('configBanner');
+        const toggleVoiceReply = document.getElementById('toggleVoiceReply');
+        const voiceReplyIcon = document.getElementById('voiceReplyIcon');
+        const voiceReplyLabel = document.getElementById('voiceReplyLabel');
+
+        const settingsModal = document.getElementById('settingsModal');
+        const settingsForm = document.getElementById('settingsForm');
+        const settingsFeedback = document.getElementById('settingsFeedback');
+        const btnSettings = document.getElementById('btnSettings');
+        const btnOpenSettingsBanner = document.getElementById('btnOpenSettingsBanner');
+        const btnCloseSettings = document.getElementById('btnCloseSettings');
+        const btnCloseSettingsX = document.getElementById('btnCloseSettingsX');
+        const btnClearSettings = document.getElementById('btnClearSettings');
+
+        const fieldMap = {
+            webAppUrl: document.getElementById('cfgWebAppUrl'),
+            authSecret: document.getElementById('cfgAuthSecret'),
+            firebaseApiKey: document.getElementById('cfgFirebaseApiKey'),
+            firebaseProjectId: document.getElementById('cfgFirebaseProjectId'),
+            firebaseAuthDomain: document.getElementById('cfgFirebaseAuthDomain'),
+            firebaseStorageBucket: document.getElementById('cfgFirebaseStorageBucket'),
+            firebaseMessagingSenderId: document.getElementById('cfgFirebaseMessagingSenderId'),
+            firebaseAppId: document.getElementById('cfgFirebaseAppId'),
+            firebaseMeasurementId: document.getElementById('cfgFirebaseMeasurementId'),
+            liquidShellAppId: document.getElementById('cfgLiquidShellAppId')
+        };
+
         let isProcessing = false;
         let isRecording = false;
         let mediaRecorder = null;
@@ -255,50 +332,430 @@
         let currentAudioUrl = null;
         let conversationHistory = [];
 
-        // SILENT AUDIO DRIVER UNLOCKER
+        function loadRuntimeConfig() {
+            try {
+                const raw = sessionStorage.getItem(CONFIG_STORAGE_KEY);
+                if (!raw) return { ...DEFAULT_CONFIG };
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_CONFIG };
+                const merged = { ...DEFAULT_CONFIG };
+                for (const key of Object.keys(DEFAULT_CONFIG)) {
+                    if (typeof parsed[key] === 'string') {
+                        merged[key] = parsed[key];
+                    }
+                }
+                return merged;
+            } catch (e) {
+                return { ...DEFAULT_CONFIG };
+            }
+        }
+
+        function saveRuntimeConfig(nextConfig) {
+            runtimeConfig = { ...DEFAULT_CONFIG, ...nextConfig };
+            try {
+                sessionStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(runtimeConfig));
+            } catch (e) {
+                console.warn('Unable to persist runtime configuration in sessionStorage:', e);
+            }
+        }
+
+        function clearRuntimeConfig() {
+            runtimeConfig = { ...DEFAULT_CONFIG };
+            try {
+                sessionStorage.removeItem(CONFIG_STORAGE_KEY);
+            } catch (e) {
+                console.warn('Unable to clear sessionStorage:', e);
+            }
+        }
+
+        function isGatewayConfigured() {
+            return Boolean(runtimeConfig.webAppUrl.trim() && runtimeConfig.authSecret.trim());
+        }
+
+        function hasAnyFirebaseInput(cfg) {
+            return Boolean(
+                cfg.firebaseApiKey.trim() ||
+                cfg.firebaseProjectId.trim() ||
+                cfg.firebaseAuthDomain.trim() ||
+                cfg.firebaseStorageBucket.trim() ||
+                cfg.firebaseMessagingSenderId.trim() ||
+                cfg.firebaseAppId.trim() ||
+                cfg.firebaseMeasurementId.trim()
+            );
+        }
+
+        function isFirebaseConfigured(cfg) {
+            return Boolean(
+                cfg.firebaseApiKey.trim() &&
+                cfg.firebaseProjectId.trim() &&
+                cfg.firebaseAppId.trim()
+            );
+        }
+
+        function isValidGatewayUrl(url) {
+            try {
+                const parsed = new URL(url);
+                if (parsed.protocol === 'https:') return true;
+                if (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function setStatus(label, tone = 'ready') {
+            statusText.textContent = label;
+            if (tone === 'unconfigured') {
+                statusText.className = 'text-xs text-amber-300 mono-text uppercase tracking-wider';
+                statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] animate-pulse';
+            } else if (tone === 'active') {
+                statusText.className = 'text-xs text-red-400 mono-text uppercase tracking-wider';
+                statusDot.className = 'w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] animate-pulse';
+            } else if (tone === 'processing') {
+                statusText.className = 'text-xs text-blue-400 mono-text uppercase tracking-wider';
+                statusDot.className = 'w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_8px_#60a5fa] animate-pulse';
+            } else {
+                statusText.className = 'text-xs text-emerald-300 mono-text uppercase tracking-wider';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]';
+            }
+        }
+
+        function refreshConfigurationUI() {
+            const configured = isGatewayConfigured();
+            if (configured) {
+                configBanner.classList.add('hidden');
+                gatewayStatusBadge.textContent = 'GATEWAY: CONFIGURED (SESSION)';
+                gatewayStatusBadge.className = 'text-[10px] mono-text text-emerald-400 font-bold tracking-wider';
+                userInput.placeholder = 'Enter directive for WDS assistant...';
+                if (!isProcessing && !isRecording) {
+                    sallyOrb.className = 'orb';
+                    setStatus('Gateway Ready', 'ready');
+                }
+            } else {
+                configBanner.classList.remove('hidden');
+                gatewayStatusBadge.textContent = 'GATEWAY: NOT CONFIGURED';
+                gatewayStatusBadge.className = 'text-[10px] mono-text text-amber-400 tracking-wider';
+                userInput.placeholder = 'Configure gateway in Settings, then enter directive...';
+                if (!isProcessing && !isRecording) {
+                    sallyOrb.className = 'orb unconfigured';
+                    setStatus('Unconfigured', 'unconfigured');
+                }
+            }
+        }
+
+        // ==========================================
+        // OPTIONAL LIQUID SHELL (DYNAMIC FIREBASE IMPORT)
+        // ==========================================
+        async function teardownLiquidShell() {
+            if (typeof unsubscribeLiquidShell === 'function') {
+                try {
+                    unsubscribeLiquidShell();
+                } catch (e) {
+                    console.warn('Error unsubscribing Liquid Shell:', e);
+                }
+                unsubscribeLiquidShell = null;
+            }
+            if (activeFirebaseApp) {
+                try {
+                    const { deleteApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+                    await deleteApp(activeFirebaseApp);
+                } catch (e) {
+                    console.warn('Error deleting Firebase app instance:', e);
+                }
+                activeFirebaseApp = null;
+            }
+            lastExecutedHtml = '';
+            lastExecutedJs = '';
+            const styleEl = document.getElementById('liquid-ui-styles');
+            if (styleEl) styleEl.textContent = '';
+            const workspace = document.getElementById('liquid-html-workspace');
+            if (workspace) workspace.innerHTML = '';
+            const oldScript = document.getElementById('liquid-js-payload');
+            if (oldScript) oldScript.remove();
+
+            liquidShellBadge.textContent = 'LIQUID SHELL: STANDBY (OPTIONAL)';
+            liquidShellBadge.className = 'text-[10px] mono-text text-gray-400 tracking-widest';
+        }
+
+        async function initLiquidShell() {
+            await teardownLiquidShell();
+
+            if (!isFirebaseConfigured(runtimeConfig)) {
+                return;
+            }
+
+            liquidShellBadge.textContent = 'LIQUID SHELL: CONNECTING...';
+            liquidShellBadge.className = 'text-[10px] mono-text text-blue-400 tracking-widest';
+
+            try {
+                const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+                const { getFirestore, doc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+                const firebaseConfig = {
+                    apiKey: runtimeConfig.firebaseApiKey.trim(),
+                    projectId: runtimeConfig.firebaseProjectId.trim(),
+                    appId: runtimeConfig.firebaseAppId.trim()
+                };
+                if (runtimeConfig.firebaseAuthDomain.trim()) {
+                    firebaseConfig.authDomain = runtimeConfig.firebaseAuthDomain.trim();
+                }
+                if (runtimeConfig.firebaseStorageBucket.trim()) {
+                    firebaseConfig.storageBucket = runtimeConfig.firebaseStorageBucket.trim();
+                }
+                if (runtimeConfig.firebaseMessagingSenderId.trim()) {
+                    firebaseConfig.messagingSenderId = runtimeConfig.firebaseMessagingSenderId.trim();
+                }
+                if (runtimeConfig.firebaseMeasurementId.trim()) {
+                    firebaseConfig.measurementId = runtimeConfig.firebaseMeasurementId.trim();
+                }
+
+                activeFirebaseApp = initializeApp(firebaseConfig, 'wds-session-' + Date.now());
+                const db = getFirestore(activeFirebaseApp);
+                const namespace = runtimeConfig.liquidShellAppId.trim() || 'wulff-defense';
+                const shellDocRef = doc(db, 'artifacts', namespace, 'public', 'data', 'ui', 'shell');
+
+                unsubscribeLiquidShell = onSnapshot(shellDocRef, (docSnap) => {
+                    liquidShellBadge.textContent = 'LIQUID SHELL: CONNECTED';
+                    liquidShellBadge.className = 'text-[10px] mono-text text-emerald-400 font-bold tracking-widest';
+
+                    if (!docSnap.exists()) return;
+                    const data = docSnap.data();
+
+                    if (typeof data.css === 'string' && data.css) {
+                        let dynamicStyle = document.getElementById('liquid-ui-styles');
+                        if (!dynamicStyle) {
+                            dynamicStyle = document.createElement('style');
+                            dynamicStyle.id = 'liquid-ui-styles';
+                            document.head.appendChild(dynamicStyle);
+                        }
+                        dynamicStyle.textContent = data.css;
+                    }
+
+                    if (typeof data.html === 'string' && data.html && data.html !== lastExecutedHtml) {
+                        const workspace = document.getElementById('liquid-html-workspace');
+                        if (workspace) {
+                            workspace.innerHTML = data.html;
+                            lastExecutedHtml = data.html;
+                            appendMessage('system', '[Liquid Shell: UI workspace updated.]');
+                        }
+                    }
+
+                    if (typeof data.js === 'string' && data.js && data.js !== lastExecutedJs) {
+                        try {
+                            const oldScript = document.getElementById('liquid-js-payload');
+                            if (oldScript) oldScript.remove();
+
+                            const scriptEl = document.createElement('script');
+                            scriptEl.id = 'liquid-js-payload';
+                            scriptEl.textContent = data.js;
+                            document.body.appendChild(scriptEl);
+
+                            lastExecutedJs = data.js;
+                            appendMessage('system', '[Liquid Shell: UI script applied.]');
+                        } catch (e) {
+                            console.error('Liquid Shell JS Error:', e);
+                            appendMessage('system', `[Liquid Shell Error: ${e.message}]`);
+                        }
+                    }
+                }, (error) => {
+                    console.error('Liquid Shell listener failed:', error);
+                    liquidShellBadge.textContent = 'LIQUID SHELL: LISTENER ERROR';
+                    liquidShellBadge.className = 'text-[10px] mono-text text-red-400 tracking-widest';
+                });
+            } catch (error) {
+                console.error('Firebase Liquid Shell initialization failed:', error);
+                liquidShellBadge.textContent = 'LIQUID SHELL: INIT FAILED';
+                liquidShellBadge.className = 'text-[10px] mono-text text-red-400 tracking-widest';
+                appendMessage('system', `Liquid Shell could not initialize: ${error.message}`);
+            }
+        }
+
+        // ==========================================
+        // SETTINGS MODAL INTERACTIONS
+        // ==========================================
+        function showSettingsFeedback(message, isError) {
+            settingsFeedback.textContent = message;
+            settingsFeedback.className = isError
+                ? 'p-3 rounded text-xs mono-text border bg-red-950/60 border-red-700 text-red-300'
+                : 'p-3 rounded text-xs mono-text border bg-emerald-950/60 border-emerald-700 text-emerald-300';
+            settingsFeedback.classList.remove('hidden');
+        }
+
+        function hideSettingsFeedback() {
+            settingsFeedback.classList.add('hidden');
+            settingsFeedback.textContent = '';
+        }
+
+        function openSettingsModal() {
+            hideSettingsFeedback();
+            for (const [key, inputEl] of Object.entries(fieldMap)) {
+                inputEl.value = runtimeConfig[key] || '';
+            }
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+            fieldMap.webAppUrl.focus();
+        }
+
+        function closeSettingsModal() {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        }
+
+        btnSettings.addEventListener('click', openSettingsModal);
+        btnOpenSettingsBanner.addEventListener('click', openSettingsModal);
+        btnCloseSettings.addEventListener('click', closeSettingsModal);
+        btnCloseSettingsX.addEventListener('click', closeSettingsModal);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettingsModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !settingsModal.classList.contains('hidden')) {
+                closeSettingsModal();
+            }
+        });
+
+        settingsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideSettingsFeedback();
+
+            const candidate = {};
+            for (const [key, inputEl] of Object.entries(fieldMap)) {
+                candidate[key] = key === 'authSecret' ? inputEl.value : inputEl.value.trim();
+            }
+
+            if (!candidate.webAppUrl) {
+                showSettingsFeedback('Apps Script Web App URL is required.', true);
+                return;
+            }
+            if (!isValidGatewayUrl(candidate.webAppUrl)) {
+                showSettingsFeedback('Web App URL must be a valid https:// URL (or http://localhost for local testing).', true);
+                return;
+            }
+            if (!candidate.authSecret.trim()) {
+                showSettingsFeedback('Gateway Shared Secret (AEGIS_API_SECRET) is required.', true);
+                return;
+            }
+            if (hasAnyFirebaseInput(candidate) && !isFirebaseConfigured(candidate)) {
+                showSettingsFeedback('Optional Firebase config requires API Key, Project ID, and App ID (or leave all Firebase fields blank).', true);
+                return;
+            }
+
+            saveRuntimeConfig(candidate);
+            refreshConfigurationUI();
+            await initLiquidShell();
+            appendMessage('system', 'Session configuration saved to sessionStorage. Gateway is ready.');
+            closeSettingsModal();
+        });
+
+        btnClearSettings.addEventListener('click', async () => {
+            clearRuntimeConfig();
+            for (const inputEl of Object.values(fieldMap)) {
+                inputEl.value = '';
+            }
+            await teardownLiquidShell();
+            refreshConfigurationUI();
+            showSettingsFeedback('Session configuration cleared from sessionStorage.', false);
+            appendMessage('system', 'Session configuration cleared. Gateway disconnected.');
+        });
+
+        // Initialize UI & optional Liquid Shell on page load
+        function updateVoiceReplyToggleUI() {
+            const enabled = Boolean(toggleVoiceReply && toggleVoiceReply.checked);
+            if (voiceReplyLabel) {
+                voiceReplyLabel.textContent = enabled ? 'Voice Reply (TTS): ON' : 'Voice Reply (TTS): OFF';
+                voiceReplyLabel.className = enabled
+                    ? 'text-[10px] mono-text uppercase tracking-wider text-emerald-400 font-bold'
+                    : 'text-[10px] mono-text uppercase tracking-wider text-gray-400';
+            }
+            if (voiceReplyIcon) {
+                voiceReplyIcon.className = enabled
+                    ? 'fas fa-volume-up text-emerald-400 text-[10px]'
+                    : 'fas fa-volume-mute text-gray-400 text-[10px]';
+            }
+        }
+
+        if (toggleVoiceReply) {
+            toggleVoiceReply.addEventListener('change', updateVoiceReplyToggleUI);
+        }
+
+        updateVoiceReplyToggleUI();
+        refreshConfigurationUI();
+        initLiquidShell();
+
+        // ==========================================
+        // AUDIO & VOICE CONTROLS
+        // ==========================================
         let audioUnlocked = false;
         function unlockAudioForIOS() {
             if (!audioUnlocked) {
                 audioPlayer.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-                let p = audioPlayer.play();
+                const p = audioPlayer.play();
                 if (p !== undefined) {
                     p.then(() => {
                         audioPlayer.pause();
                         audioPlayer.currentTime = 0;
                     }).catch(() => {});
                 }
-                
-                let silentUtterance = new SpeechSynthesisUtterance('');
-                silentUtterance.volume = 0;
-                window.speechSynthesis.speak(silentUtterance);
-                
+
+                if ('speechSynthesis' in window) {
+                    const silentUtterance = new SpeechSynthesisUtterance('');
+                    silentUtterance.volume = 0;
+                    window.speechSynthesis.speak(silentUtterance);
+                }
+
                 audioUnlocked = true;
                 document.body.removeEventListener('click', unlockAudioForIOS);
                 document.body.removeEventListener('touchstart', unlockAudioForIOS);
             }
         }
-        
+
         btnMic.addEventListener('click', unlockAudioForIOS);
         btnSend.addEventListener('click', unlockAudioForIOS);
         document.body.addEventListener('click', unlockAudioForIOS);
         document.body.addEventListener('touchstart', unlockAudioForIOS);
 
         function stopAudioPlayback() {
-            if (!audioPlayer.paused) { audioPlayer.pause(); audioPlayer.currentTime = 0; }
-            if (currentAudioUrl) { URL.revokeObjectURL(currentAudioUrl); currentAudioUrl = null; }
-            window.speechSynthesis.cancel();
-            if (!isProcessing && !isRecording) { sallyOrb.className = 'orb'; }
+            if (!audioPlayer.paused) {
+                audioPlayer.pause();
+                audioPlayer.currentTime = 0;
+            }
+            if (currentAudioUrl) {
+                URL.revokeObjectURL(currentAudioUrl);
+                currentAudioUrl = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            if (!isProcessing && !isRecording) {
+                sallyOrb.className = isGatewayConfigured() ? 'orb' : 'orb unconfigured';
+            }
         }
 
         document.getElementById('orbContainer').addEventListener('click', stopAudioPlayback);
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             btnMic.style.display = 'none';
-            appendMessage('system', 'WARNING: Browser does not support secure voice recognition uplink.');
+            appendMessage('system', 'Voice input is unavailable in this browser context.');
         }
 
         btnMic.addEventListener('click', async () => {
             if (isProcessing) return;
+            if (!isGatewayConfigured()) {
+                appendMessage('system', 'Configure your Apps Script Web App URL and AEGIS_API_SECRET in Settings before sending voice directives.');
+                openSettingsModal();
+                return;
+            }
             if (isRecording) {
                 if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
                 return;
@@ -306,29 +763,30 @@
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 mediaRecorder = new MediaRecorder(stream);
-                mediaRecorder.onstart = function() {
+                mediaRecorder.onstart = function () {
                     isRecording = true;
                     stopAudioPlayback();
                     btnMic.classList.add('mic-active');
                     sallyOrb.className = 'orb listening';
-                    userInput.placeholder = "Recording audio signature...";
+                    userInput.placeholder = 'Recording voice input...';
                     userInput.disabled = true;
-                    statusText.innerText = "RADAR ACTIVE";
-                    statusText.className = "text-xs text-red-400 mono-text uppercase tracking-wider";
+                    setStatus('Listening', 'active');
                     audioChunks = [];
                 };
-                mediaRecorder.ondataavailable = function(e) {
+                mediaRecorder.ondataavailable = function (e) {
                     if (e.data.size > 0) audioChunks.push(e.data);
                 };
-                mediaRecorder.onstop = function() {
+                mediaRecorder.onstop = function () {
                     stopRecordingUI();
                     userInput.disabled = false;
                     const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                     const reader = new FileReader();
                     reader.readAsDataURL(audioBlob);
                     reader.onloadend = () => {
-                        const base64data = reader.result.split(',')[1];
-                        sendCommand(base64data, 'audio/webm');
+                        const base64data = String(reader.result || '').split(',')[1] || '';
+                        if (base64data) {
+                            sendCommand(base64data, 'audio/webm');
+                        }
                     };
                     stream.getTracks().forEach(track => track.stop());
                 };
@@ -342,87 +800,103 @@
         function stopRecordingUI() {
             isRecording = false;
             btnMic.classList.remove('mic-active');
-            statusText.innerText = isProcessing ? "ANALYZING..." : "SYSTEM SECURE";
-            statusText.className = "text-xs text-gray-300 mono-text uppercase tracking-wider";
-            userInput.placeholder = "Awaiting directives, Sir...";
-            if (!isProcessing) sallyOrb.className = 'orb';
+            refreshConfigurationUI();
+            if (isProcessing) {
+                setStatus('Processing...', 'processing');
+            }
         }
 
-        userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter' && !isProcessing) sendCommand(); });
-        btnSend.addEventListener('click', () => { if (!isProcessing) sendCommand(); });
+        // ==========================================
+        // COMMAND LINK LOGIC
+        // ==========================================
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !isProcessing) sendCommand();
+        });
+        btnSend.addEventListener('click', () => {
+            if (!isProcessing) sendCommand();
+        });
 
         async function sendCommand(audioBase64 = null, mimeType = null) {
             if (!audioBase64 && isRecording && mediaRecorder && mediaRecorder.state !== 'inactive') {
                 mediaRecorder.stop();
-                return; 
+                return;
             }
 
-            let originalMessage = userInput.value.trim();
+            if (!isGatewayConfigured()) {
+                appendMessage('system', 'Gateway is not configured. Enter your Apps Script Web App URL and AEGIS_API_SECRET in Settings.');
+                openSettingsModal();
+                return;
+            }
+
+            const originalMessage = userInput.value.trim();
             if (!audioBase64 && !originalMessage) return;
 
-            stopAudioPlayback(); 
+            stopAudioPlayback();
 
             if (!audioBase64) {
                 appendMessage('user', originalMessage);
                 conversationHistory.push({ role: 'user', content: originalMessage });
-                if (conversationHistory.length > 6) conversationHistory.shift(); 
+                if (conversationHistory.length > 6) conversationHistory.shift();
             } else {
-                appendMessage('user', '[Encrypted Voice Signature Sent]');
+                appendMessage('user', '[Voice Payload Sent]');
             }
 
             userInput.value = '';
             setProcessingState(true);
             const typingId = showTypingIndicator();
 
-            const payload = { 
-                message: audioBase64 ? "Process attached audio payload." : originalMessage, 
-                history: conversationHistory 
+            const isVoiceInput = Boolean(audioBase64);
+            const includeAudio = isVoiceInput ? true : Boolean(toggleVoiceReply && toggleVoiceReply.checked);
+
+            const payload = {
+                authSecret: runtimeConfig.authSecret,
+                message: isVoiceInput ? 'Process attached audio payload.' : originalMessage,
+                history: conversationHistory,
+                includeAudio: includeAudio
             };
-            
-            if (audioBase64) {
+
+            if (isVoiceInput) {
                 payload.audioBase64 = audioBase64;
                 payload.mimeType = mimeType;
             }
 
             try {
-                // HARDENED FETCH
-                const response = await fetch(WEB_APP_URL, {
+                const response = await fetch(runtimeConfig.webAppUrl.trim(), {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain' },
                     body: JSON.stringify(payload)
                 });
 
                 const rawText = await response.text();
-                
+
                 let data;
                 try {
                     data = JSON.parse(rawText);
                 } catch (parseErr) {
-                    console.error("RAW SERVER RESPONSE:", rawText);
-                    throw new Error("Target server returned HTML instead of JSON. Check console for raw output.");
+                    console.error('RAW SERVER RESPONSE:', rawText);
+                    throw new Error('Gateway returned non-JSON output. Verify your Apps Script Web App deployment URL and access permissions.');
                 }
 
                 if (data.error) throw new Error(data.error);
-                
-                if (audioBase64 && data.transcription) {
+
+                if (isVoiceInput && data.transcription) {
                     conversationHistory.push({ role: 'user', content: data.transcription });
-                    if (conversationHistory.length > 6) conversationHistory.shift(); 
+                    if (conversationHistory.length > 6) conversationHistory.shift();
                 }
 
-                handleArchitectResponse(data, typingId);
-
+                handleAssistantResponse(data, typingId, includeAudio);
             } catch (error) {
                 removeElement(typingId);
                 setProcessingState(false);
-                appendMessage('system', `Uplink proxy failure: ${error.message}`);
+                appendMessage('system', `Gateway error: ${error.message}`);
             }
         }
 
-        function handleArchitectResponse(response, typingId) {
+        function handleAssistantResponse(response, typingId, requestedAudio = false) {
             removeElement(typingId);
             setProcessingState(false);
 
-            const responseText = response.text || response.reply || "Transmission received, but text payload was empty.";
+            const responseText = response.text || response.reply || 'Transmission received, but text payload was empty.';
 
             if (responseText) {
                 conversationHistory.push({ role: 'model', content: responseText });
@@ -431,52 +905,42 @@
             }
 
             if (response && response.audio) {
-                appendMessage('sally', `<div class="flex items-center space-x-3 text-red-400 font-mono text-xs tracking-widest uppercase"><i class="fas fa-wave-square animate-pulse"></i><span>Decrypting Audio Payload...</span></div>`, true);
+                appendMessage('sally', '<div class="flex items-center space-x-3 text-red-400 font-mono text-xs tracking-widest uppercase"><i class="fas fa-wave-square animate-pulse"></i><span>Playing Audio Response...</span></div>', true);
                 playBase64PCM(response.audio);
-            } else if (responseText) {
-                appendMessage('system', '[API Audio missing. Engaging native device voice fallback.]');
+            } else if (requestedAudio && responseText && 'speechSynthesis' in window) {
                 playNativeVoice(responseText);
             }
         }
 
-        // ==========================================
-        // EMERGENCY NATIVE VOICE PROTOCOL
-        // ==========================================
         function playNativeVoice(text) {
             sallyOrb.className = 'orb speaking';
-            statusText.innerText = "TRANSMITTING";
-            statusText.className = "text-xs text-red-400 mono-text uppercase tracking-wider";
+            setStatus('Speaking', 'active');
 
             const cleanText = text.replace(/\[.*?\]/g, '').replace(/\*/g, '').trim();
             const utterance = new SpeechSynthesisUtterance(cleanText);
-            
+
             const voices = window.speechSynthesis.getVoices();
-            const preferredVoice = voices.find(v => 
-                v.name.includes('Samantha') || 
-                v.name.includes('Siri Female') || 
+            const preferredVoice = voices.find(v =>
+                v.name.includes('Samantha') ||
+                v.name.includes('Siri Female') ||
                 v.name.includes('Google US English')
             );
-            
+
             if (preferredVoice) utterance.voice = preferredVoice;
-            
-            utterance.rate = 1.05; 
+            utterance.rate = 1.05;
             utterance.pitch = 1.0;
 
             utterance.onend = () => {
-                sallyOrb.className = 'orb'; 
-                statusText.innerText = "SYSTEM SECURE";
-                statusText.className = "text-xs text-gray-300 mono-text uppercase tracking-wider";
+                refreshConfigurationUI();
             };
 
-            utterance.onerror = (e) => {
-                sallyOrb.className = 'orb';
-                statusText.innerText = "AUDIO ERROR";
-                appendMessage('system', '[Native audio engine failed to initialize.]');
+            utterance.onerror = () => {
+                refreshConfigurationUI();
             };
 
             if (voices.length === 0) {
                 window.speechSynthesis.onvoiceschanged = () => {
-                    utterance.voice = window.speechSynthesis.getVoices().find(v => v.name.includes('Samantha') || v.name.includes('Google US English'));
+                    utterance.voice = window.speechSynthesis.getVoices().find(v => v.name.includes('Samantha') || v.name.includes('Google US English')) || null;
                     window.speechSynthesis.speak(utterance);
                 };
             } else {
@@ -487,78 +951,78 @@
         function playBase64PCM(base64Data) {
             try {
                 sallyOrb.className = 'orb speaking';
-                statusText.innerText = "TRANSMITTING";
-                statusText.className = "text-xs text-red-400 mono-text uppercase tracking-wider";
-                
+                setStatus('Speaking', 'active');
+
                 const binaryString = window.atob(base64Data);
                 const bytes = new Uint8Array(binaryString.length);
-                for (let i = 0; i < binaryString.length; i++) { bytes[i] = binaryString.charCodeAt(i); }
-                
+                for (let i = 0; i < binaryString.length; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+
                 const buffer = new ArrayBuffer(44 + bytes.length);
                 const view = new DataView(buffer);
-                const writeString = (v, o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-                
+                const writeString = (v, o, s) => {
+                    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+                };
+
                 writeString(view, 0, 'RIFF');
                 view.setUint32(4, 36 + bytes.length, true);
                 writeString(view, 8, 'WAVE');
                 writeString(view, 12, 'fmt ');
-                view.setUint32(16, 16, true); 
-                view.setUint16(20, 1, true); 
-                view.setUint16(22, 1, true); 
-                view.setUint32(24, 24000, true); 
-                view.setUint32(28, 24000 * 2, true); 
-                view.setUint16(32, 2, true); 
-                view.setUint16(34, 16, true); 
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, 1, true);
+                view.setUint32(24, 24000, true);
+                view.setUint32(28, 24000 * 2, true);
+                view.setUint16(32, 2, true);
+                view.setUint16(34, 16, true);
                 writeString(view, 36, 'data');
                 view.setUint32(40, bytes.length, true);
-                
+
                 new Uint8Array(buffer, 44).set(bytes);
-                
+
                 currentAudioUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
                 audioPlayer.src = currentAudioUrl;
                 audioPlayer.load();
-                
-                audioPlayer.playbackRate = 1.0; 
-                
+                audioPlayer.playbackRate = 1.0;
+
                 audioPlayer.onended = () => {
-                    sallyOrb.className = 'orb'; 
-                    statusText.innerText = "SYSTEM SECURE";
-                    statusText.className = "text-xs text-gray-300 mono-text uppercase tracking-wider";
-                    URL.revokeObjectURL(currentAudioUrl); 
-                    currentAudioUrl = null;
+                    refreshConfigurationUI();
+                    if (currentAudioUrl) {
+                        URL.revokeObjectURL(currentAudioUrl);
+                        currentAudioUrl = null;
+                    }
                 };
-                
-                let playPromise = audioPlayer.play();
+
+                const playPromise = audioPlayer.play();
                 if (playPromise !== undefined) {
                     playPromise.catch(error => {
-                        console.error("Playback Blocked:", error);
-                        sallyOrb.className = 'orb';
-                        statusText.innerText = "AUDIO BLOCKED";
-                        appendMessage('system', '[Audio playback blocked by browser restrictions. Tap anywhere on the tactical screen to wake up the drivers.]');
+                        console.error('Playback Blocked:', error);
+                        refreshConfigurationUI();
+                        appendMessage('system', '[Audio playback blocked by browser policy. Click anywhere on the page to enable audio.]');
                     });
                 }
             } catch (error) {
-                sallyOrb.className = 'orb';
-                statusText.innerText = "DECRYPTION ERROR";
-                appendMessage('system', '[Failed to decode audio payload. The binary stream was corrupted.]');
+                refreshConfigurationUI();
+                appendMessage('system', '[Failed to decode audio payload.]');
             }
         }
 
         function appendMessage(sender, text, isHtml = false) {
             const div = document.createElement('div');
+            const finalContent = isHtml ? text : escapeHtml(text);
+
             if (sender === 'user') {
-                div.className = `message self-end max-w-[85%] flex items-start space-x-3 flex-row-reverse space-x-reverse`;
-                let iconHtml = `<div class="w-10 h-10 rounded bg-blue-900/40 flex items-center justify-center border border-blue-500/50 flex-shrink-0 shadow-[0_0_15px_rgba(59,130,246,0.2)]"><i class="fas fa-user-tie text-blue-400 text-sm"></i></div>`;
-                let finalContent = isHtml ? text : text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                div.className = 'message self-end max-w-[85%] flex items-start space-x-3 flex-row-reverse space-x-reverse';
+                const iconHtml = '<div class="w-10 h-10 rounded bg-blue-900/40 flex items-center justify-center border border-blue-500/50 flex-shrink-0 shadow-[0_0_15px_rgba(59,130,246,0.2)]"><i class="fas fa-user-tie text-blue-400 text-sm"></i></div>';
                 div.innerHTML = `${iconHtml}<div class="bg-gray-800/80 rounded-l-lg rounded-br-lg p-4 border border-gray-700 shadow-lg relative overflow-hidden"><div class="absolute right-0 top-0 bottom-0 w-1 bg-blue-500"></div><p class="text-gray-100 leading-relaxed whitespace-pre-wrap">${finalContent}</p></div>`;
             } else if (sender === 'sally') {
-                div.className = `message self-start max-w-[85%] flex items-start space-x-3`;
-                let iconHtml = `<div class="w-10 h-10 rounded bg-red-900/40 flex items-center justify-center border border-red-500/50 flex-shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.2)]"><i class="fas fa-shield-halved text-red-500 text-sm"></i></div>`;
-                let finalContent = isHtml ? text : text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                div.className = 'message self-start max-w-[85%] flex items-start space-x-3';
+                const iconHtml = '<div class="w-10 h-10 rounded bg-red-900/40 flex items-center justify-center border border-red-500/50 flex-shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.2)]"><i class="fas fa-shield-alt text-red-500 text-sm"></i></div>';
                 div.innerHTML = `${iconHtml}<div class="bg-gray-800/80 rounded-r-lg rounded-bl-lg p-4 border border-gray-700 shadow-lg relative overflow-hidden"><div class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div><p class="text-gray-200 leading-relaxed whitespace-pre-wrap">${finalContent}</p></div>`;
             } else {
-                div.className = `message self-center max-w-[80%] flex items-center space-x-2`;
-                div.innerHTML = `<i class="fas fa-exclamation-triangle text-yellow-500 text-sm"></i><div class="bg-yellow-900/20 rounded px-4 py-2 border border-yellow-700/50"><p class="text-yellow-300 mono-text text-xs whitespace-pre-wrap">${text}</p></div>`;
+                div.className = 'message self-center max-w-[85%] flex items-center space-x-2';
+                div.innerHTML = `<i class="fas fa-exclamation-triangle text-yellow-500 text-sm"></i><div class="bg-yellow-900/20 rounded px-4 py-2 border border-yellow-700/50"><p class="text-yellow-300 mono-text text-xs whitespace-pre-wrap">${finalContent}</p></div>`;
             }
             chatLog.appendChild(div);
             chatLog.scrollTop = chatLog.scrollHeight;
@@ -568,10 +1032,10 @@
             const id = 'typing-' + Date.now();
             const div = document.createElement('div');
             div.id = id;
-            div.className = `message self-start max-w-[80%] flex items-start space-x-3`;
+            div.className = 'message self-start max-w-[80%] flex items-start space-x-3';
             div.innerHTML = `
                 <div class="w-10 h-10 rounded bg-red-900/40 flex items-center justify-center border border-red-500/50 flex-shrink-0">
-                    <i class="fas fa-shield-halved text-red-500 text-sm"></i>
+                    <i class="fas fa-shield-alt text-red-500 text-sm"></i>
                 </div>
                 <div class="bg-gray-800/80 rounded-r-lg rounded-bl-lg py-4 px-5 border border-gray-700 flex space-x-2 h-12 items-center relative overflow-hidden">
                     <div class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div>
@@ -585,24 +1049,27 @@
         }
 
         function setProcessingState(state) {
-            isProcessing = state; btnSend.disabled = state; userInput.disabled = state; btnMic.disabled = state;
+            isProcessing = state;
+            btnSend.disabled = state;
+            userInput.disabled = state;
+            btnMic.disabled = state;
             if (state) {
-                sallyOrb.className = 'orb processing'; 
-                statusText.innerText = "ANALYZING TACTICAL DATA..."; 
-                statusText.className = "text-xs text-blue-400 mono-text uppercase tracking-wider";
-                btnSend.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i>`;
+                sallyOrb.className = 'orb processing';
+                setStatus('Processing...', 'processing');
+                btnSend.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
             } else {
                 if (!isRecording) {
-                    sallyOrb.className = 'orb'; 
-                    statusText.innerText = "SYSTEM SECURE"; 
-                    statusText.className = "text-xs text-gray-300 mono-text uppercase tracking-wider";
+                    refreshConfigurationUI();
                 }
-                btnSend.innerHTML = `<span>Execute</span><i class="fas fa-satellite-dish"></i>`; 
+                btnSend.innerHTML = '<span>Execute</span><i class="fas fa-satellite-dish"></i>';
                 userInput.focus();
             }
         }
 
-        function removeElement(id) { const el = document.getElementById(id); if (el) el.remove(); }
+        function removeElement(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
     </script>
 </body>
 </html>
